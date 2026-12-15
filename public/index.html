@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5e3213">
+<title>Panificadora Trigo · Pan fresco, pedido en línea</title>
+<meta name="description" content="Pide pan fresco y repostería de Panificadora Trigo en línea. Arma tu pedido y confírmalo por WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf5ee;--ink:#2a1d12;--mut:#7a6a5a;--brand:#8a4b1f;--dark:#5e3213;--gold:#d99a3d;--ok:#2f7d4f;--line:#eadfce;--card:#fff}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font:15px/1.45 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:90px}
+h1,h2,.brand{font-family:Fraunces,Georgia,serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{position:sticky;top:0;z-index:30;background:rgba(250,245,238,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:auto;display:flex;align-items:center;gap:8px;padding:10px 16px}
+.brand{flex:1;font-weight:700;font-size:21px;color:var(--dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;transition:.15s}
+.btn.ghost{border:1px solid var(--line);background:#fff;color:var(--dark)}
+.btn.main{background:var(--brand);color:#fff}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.wa{background:#25d366;color:#fff}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.cartbtn{position:relative;width:42px;height:42px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center}
+.cartbtn b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#2a1d12;font-size:12px;display:grid;place-items:center;padding:0 5px}
+.acct{position:relative}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--dark);color:#fff;font-weight:700}
+.pop{position:absolute;right:0;top:50px;width:250px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.15);padding:8px}
+.pop[hidden]{display:none}
+.pmail{padding:8px 10px;color:var(--mut);font-size:13px;word-break:break-all;border-bottom:1px solid var(--line);margin-bottom:4px}
+.pitem{display:block;width:100%;text-align:left;padding:10px;border-radius:8px;font-weight:600;color:var(--dark);text-decoration:none}
+.pitem:hover{background:var(--bg)}
+.pnote{padding:8px 10px;font-size:12px;color:var(--mut)}
+.chips{max-width:1100px;margin:auto;display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:500}
+.chip.on{background:var(--dark);border-color:var(--dark);color:#fff}
+.hero{background:linear-gradient(180deg,rgba(40,22,10,.25),rgba(40,22,10,.78)),var(--dark) center/cover;color:#fff;min-height:210px;display:flex;align-items:flex-end}
+.hero div{max-width:1100px;margin:auto;width:100%;padding:28px 16px}
+.hero h1{font-size:clamp(26px,5vw,40px);line-height:1.1}
+.hero p{opacity:.92;margin-top:6px;max-width:520px}
+main{max-width:1100px;margin:auto;padding:16px}
+.find{position:relative;margin-bottom:14px}
+.find svg{position:absolute;left:14px;top:12px;color:var(--mut)}
+.find input{width:100%;padding:11px 14px 11px 44px;border:1px solid var(--line);border-radius:999px;background:#fff;outline:none}
+.find input:focus,.fld:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(138,75,31,.15)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.ph{position:relative;aspect-ratio:4/3;background:#efe5d6 center/cover}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.tag{position:absolute;left:8px;top:8px;background:var(--gold);color:#2a1d12;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px}
+.cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.cb h3{font-size:14px;font-weight:600;line-height:1.25}
+.sz{font-size:12px;color:var(--mut)}
+.pr{font-weight:700;color:var(--dark);margin-top:auto;padding-top:4px}
+.pr s{color:var(--mut);font-weight:400;font-size:12px;margin-right:4px}
+.add{margin-top:8px;width:100%}
+.qty{margin-top:8px;display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:999px;padding:3px}
+.qty button{width:34px;height:34px;border-radius:50%;background:#fff;font-size:18px;font-weight:700;color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.qty span{font-weight:700}
+.sk{height:230px;border-radius:16px;background:linear-gradient(90deg,#efe5d6,#f7efe3,#efe5d6);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:40px 0}
+.fbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:35;max-width:560px;margin:auto;background:var(--dark);color:#fff;border-radius:16px;padding:10px 10px 10px 18px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.fbar[hidden]{display:none}
+.fbar small{display:block;opacity:.75;font-size:12px}
+.fbar strong{font-size:17px}
+.ov{position:fixed;inset:0;background:rgba(30,16,6,.55);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.ov.on{display:flex}
+.box{background:#fff;border-radius:20px;width:100%;max-width:420px;max-height:90vh;overflow:auto;padding:24px;position:relative}
+.box h2{font-size:22px;color:var(--dark);margin-bottom:4px}
+.box .sub{color:var(--mut);margin-bottom:16px;font-size:14px}
+.x{position:absolute;right:12px;top:10px;font-size:26px;color:var(--mut);width:36px;height:36px}
+.fld{width:100%;padding:11px 12px;margin:5px 0;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none}
+.or{text-align:center;color:var(--mut);font-size:12px;margin:12px 0}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:#fff;z-index:51;transform:translateX(100%);transition:.25s;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+.drawer.on{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:20px;color:var(--dark)}
+.db{flex:1;overflow:auto;padding:8px 18px}
+.ln{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ln .n{flex:1;font-size:14px;font-weight:500}
+.ln .n small{display:block;color:var(--mut);font-weight:400}
+.ln .qty{margin:0;width:100px}
+.ln .qty button{width:28px;height:28px;font-size:15px}
+.df{padding:14px 18px;border-top:1px solid var(--line);background:#fdfaf5}
+.tot{display:flex;justify-content:space-between;font-weight:700;font-size:18px;margin-bottom:10px}
+.tk{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;background:#f6efe3;border-radius:12px;padding:14px}
+.toasts{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px;width:max-content;max-width:92vw}
+.toast{background:#333;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);animation:in .25s}
+.toast.ok{background:var(--ok)}.toast.err{background:#b3261e}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+.pi{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pi img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#efe5d6}
+.pi div{flex:1;font-weight:600;font-size:14px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:24px 16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand" id="brand">Panificadora Trigo</div>
+    <button class="btn ghost" id="loginBtn">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Ingresar
+    </button>
+    <div class="acct" id="acct" hidden>
+      <button class="avatar" id="avatar" aria-label="Mi cuenta"></button>
+      <div class="pop" id="pop" hidden>
+        <div class="pmail" id="pmail"></div>
+        <a class="pitem" id="adminLink" href="admin/index.html" hidden>Panel de administración</a>
+        <div class="pnote" id="noAdmin" hidden>Tu cuenta aún no tiene acceso al panel.</div>
+        <button class="pitem" id="logout">Cerrar sesión</button>
+      </div>
+    </div>
+    <button class="cartbtn" id="cartBtn" aria-label="Ver pedido">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/></svg>
+      <b id="cnt">0</b>
+    </button>
+  </div>
+  <nav class="chips" id="chips"></nav>
+</header>
+
+<section class="hero" id="hero"><div>
+  <h1 id="heroTitle">Pan fresco, hecho cada día</h1>
+  <p id="heroSub">Arma tu pedido en minutos y confírmalo por WhatsApp.</p>
+</div></section>
+
+<main>
+  <label class="find">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="q" type="search" placeholder="Buscar pan, conchas, donas…" autocomplete="off">
+  </label>
+  <div class="grid" id="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+</main>
+<footer id="foot">Panificadora Trigo</footer>
+
+<div class="fbar" id="fbar" hidden>
+  <div><small id="fcnt"></small><strong id="ftot"></strong></div>
+  <button class="btn main" id="fopen" style="background:var(--gold);color:#2a1d12">Ver pedido</button>
+</div>
+
+<!-- Carrito / pedido -->
+<div class="ov" id="ovCart"></div>
+<aside class="drawer" id="drawer" aria-label="Tu pedido">
+  <div class="dh"><h2 id="dTitle">Tu pedido</h2><button class="x" id="dClose" aria-label="Cerrar" style="position:static">&times;</button></div>
+  <div class="db" id="dBody"></div>
+  <div class="df" id="dFoot"></div>
+</aside>
+
+<!-- Ingreso -->
+<div class="ov" id="ovLogin"><div class="box">
+  <button class="x" data-close="ovLogin" aria-label="Cerrar">&times;</button>
+  <h2>Ingresar</h2><p class="sub">Accede a la plataforma de Panificadora Trigo.</p>
+  <input class="fld" id="lMail" type="email" placeholder="Correo" autocomplete="username">
+  <input class="fld" id="lPass" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button class="btn main" id="pBtn" style="width:100%;margin-top:6px">Entrar</button>
+  <div class="or">¿Primera vez o olvidaste tu contraseña?</div>
+  <button class="btn ghost" id="mBtn" style="width:100%">Enviarme un enlace al correo</button>
+  <button class="btn ghost" id="gBtn" style="width:100%;margin-top:6px">Continuar con Google</button>
+</div></div>
+
+<!-- Temporada -->
+<div class="ov" id="ovPromo"><div class="box">
+  <button class="x" data-close="ovPromo" aria-label="Cerrar">&times;</button>
+  <h2 id="pTitle"></h2><p class="sub" id="pSub"></p><div id="pItems"></div>
+  <button class="btn ghost" data-close="ovPromo" style="width:100%;margin-top:14px">Cerrar</button>
+</div></div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const db = supabase.createClient('https://twhxwwiwmestwqhnpmvd.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3aHh3d2l3bWVzdHdxaG5wbXZkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NDkxODEsImV4cCI6MjExMjQyNTE4MX0.RKGaCttlbVak-XL8nVdGSZZXNkfplYR91R3W9hszd6Q');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => 'MX$' + Number(n).toFixed(2);
+const pr = p => p.disc || p.price;
+const HERO = 'https://i.postimg.cc/HsbjG0HQ/portada-trigo.png';
+let PRODUCTS = [], BY = {}, CART = {}, CONFIG = {}, CAT = '', last = null, busy = false, step = 'cart';
+
+/* ---------- utilidades ---------- */
+function toast(m, t = '') {
+  const e = document.createElement('div'); e.className = 'toast ' + t; e.textContent = m;
+  $('toasts').appendChild(e); setTimeout(() => e.remove(), 3200);
+}
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const total = () => Object.entries(CART).reduce((s, [k, q]) => s + pr(BY[k]) * q, 0);
+const pieces = () => Object.values(CART).reduce((s, q) => s + q, 0);
+
+/* ---------- catálogo ---------- */
+async function load() {
+  const [p, c] = await Promise.all([
+    db.from('products').select('key,name,category,price,discounted_price,size,tag,image_url,sort_order').order('sort_order'),
+    db.from('config').select('key,value')
+  ]);
+  if (p.error) { $('grid').innerHTML = '<p class="empty">No pudimos cargar el catálogo. Intenta de nuevo en un momento.</p>'; return; }
+  PRODUCTS = p.data.map(r => ({ key: r.key, name: r.name, cat: r.category, price: +r.price,
+    disc: r.discounted_price ? +r.discounted_price : null, size: r.size, tag: r.tag, img: r.image_url }));
+  PRODUCTS.forEach(x => BY[x.key] = x);
+  CONFIG = Object.fromEntries((c.data || []).map(r => [r.key, r.value]));
+
+  const saved = store.get('trigo_cart') || {};
+  Object.entries(saved).forEach(([k, q]) => { if (BY[k] && q > 0) CART[k] = q; });
+
+  const name = CONFIG.NombreTienda || 'Panificadora Trigo';
+  $('brand').textContent = name; $('foot').textContent = name;
+  $('heroTitle').textContent = name;
+  if (CONFIG.MensajeBienvenida) $('heroSub').textContent = CONFIG.MensajeBienvenida;
+  $('hero').style.backgroundImage = `linear-gradient(180deg,rgba(40,22,10,.25),rgba(40,22,10,.78)),url("${CONFIG.HeroImagen || HERO}")`;
+
+  const cats = [...new Set(PRODUCTS.map(x => x.cat).filter(Boolean))];
+  $('chips').innerHTML = ['', ...cats].map(c => `<button class="chip${c === CAT ? ' on' : ''}" data-c="${esc(c)}">${c ? esc(c) : 'Todo'}</button>`).join('');
+  paint(); setTimeout(showPromo, 600);
+}
+
+function paint() {
+  const q = $('q').value.toLowerCase().trim();
+  const list = PRODUCTS.filter(p => (!CAT || p.cat === CAT) && p.name.toLowerCase().includes(q));
+  $('grid').innerHTML = list.length ? list.map(p => {
+    const n = CART[p.key] || 0;
+    const img = p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">` : '';
+    return `<article class="card"><div class="ph">${img}${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}</div>
+      <div class="cb"><h3>${esc(p.name)}</h3>${p.size ? `<span class="sz">${esc(p.size)}</span>` : ''}
+      <div class="pr">${p.disc ? `<s>${money(p.price)}</s>` : ''}${money(pr(p))}</div>
+      ${n ? `<div class="qty"><button data-a="dec" data-k="${esc(p.key)}" aria-label="Quitar uno">−</button><span>${n}</span><button data-a="inc" data-k="${esc(p.key)}" aria-label="Agregar uno">+</button></div>`
+          : `<button class="btn main add" data-a="inc" data-k="${esc(p.key)}">Agregar</button>`}</div></article>`;
+  }).join('') : '<p class="empty">No encontramos productos con esa búsqueda.</p>';
+  badges();
+}
+
+function badges() {
+  const n = pieces();
+  $('cnt').textContent = n; $('cnt').hidden = !n;
+  $('fbar').hidden = !n || $('drawer').classList.contains('on');
+  $('fcnt').textContent = n + (n === 1 ? ' pieza' : ' piezas'); $('ftot').textContent = money(total());
+  if ($('drawer').classList.contains('on') && step === 'cart') drawCart();
+}
+function setQty(k, n) {
+  n = Math.max(0, Math.min(500, n | 0));
+  if (n) CART[k] = n; else delete CART[k];
+  store.set('trigo_cart', CART); paint();
+}
+
+/* ---------- carrito y pedido ---------- */
+function openCart() { step = 'cart'; $('drawer').classList.add('on'); $('ovCart').classList.add('on'); drawCart(); badges(); }
+function closeCart() { $('drawer').classList.remove('on'); $('ovCart').classList.remove('on'); badges(); }
+
+function drawCart() {
+  $('dTitle').textContent = 'Tu pedido';
+  const keys = Object.keys(CART);
+  $('dBody').innerHTML = keys.length ? keys.map(k => { const p = BY[k];
+    return `<div class="ln"><div class="n">${esc(p.name)}<small>${money(pr(p))} c/u</small></div>
+      <div class="qty"><button data-a="dec" data-k="${esc(k)}">−</button><span>${CART[k]}</span><button data-a="inc" data-k="${esc(k)}">+</button></div>
+      <strong>${money(pr(p) * CART[k])}</strong></div>`; }).join('')
+    : '<p class="empty" style="padding:50px 0">Aún no agregas productos.</p>';
+  $('dFoot').innerHTML = `<div class="tot"><span>Total</span><span>${money(total())}</span></div>
+    <button class="btn main" style="width:100%" id="toForm" ${keys.length ? '' : 'disabled'}>Continuar</button>`;
+}
+
+function drawForm() {
+  step = 'form'; $('dTitle').textContent = 'Tus datos';
+  const c = store.get('trigo_cust') || {};
+  $('dBody').innerHTML = `<p class="sub" style="color:var(--mut);margin:8px 0">${pieces()} piezas · ${money(total())}</p>
+    <input class="fld" id="fName" placeholder="Nombre completo *" autocomplete="name" value="${esc(c.name)}">
+    <input class="fld" id="fPhone" type="tel" placeholder="Teléfono / WhatsApp (10 dígitos) *" autocomplete="tel" value="${esc(c.phone)}">
+    <input class="fld" id="fMail" type="email" placeholder="Correo (opcional)" autocomplete="email" value="${esc(c.email)}">
+    <textarea class="fld" id="fAddr" rows="2" placeholder="Dirección o lugar de entrega">${esc(c.address)}</textarea>
+    <select class="fld" id="fPay"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select>`;
+  $('dFoot').innerHTML = `<button class="btn ok" style="width:100%" id="send">Confirmar pedido</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" id="back">Volver</button>`;
+}
+
+async function submit() {
+  if (busy) return;
+  const v = id => $(id).value.trim();
+  if (!v('fName')) return toast('Escribe tu nombre', 'err');
+  if (v('fPhone').replace(/\D/g, '').length < 10) return toast('Escribe un teléfono de 10 dígitos', 'err');
+  busy = true; const b = $('send'); b.disabled = true; b.textContent = 'Procesando…';
+  const order = { name: v('fName'), phone: v('fPhone'), email: v('fMail'), address: v('fAddr'), paymentMethod: $('fPay').value,
+    items: Object.entries(CART).map(([key, qty]) => ({ key, qty })) };
+  const { data, error } = await db.rpc('place_order', { p_order: order });
+  busy = false;
+  if (error) { b.disabled = false; b.textContent = 'Confirmar pedido'; return toast(error.message, 'err'); }
+  store.set('trigo_cust', { name: order.name, phone: order.phone, email: order.email, address: order.address });
+  last = data; CART = {}; store.set('trigo_cart', CART); paint(); drawDone();
+  toast('¡Pedido #' + data.orderNo + ' confirmado!', 'ok');
+}
+
+function ticket(o) {
+  const l = '────────────────────────';
+  const pz = o.items.reduce((s, i) => s + i.qty, 0);
+  return [CONFIG.NombreTienda || 'Panificadora Trigo', l, '#' + o.orderNo + ' · ' + o.date, 'Cliente: ' + o.name,
+    o.phone ? 'Tel: ' + o.phone : '', o.address ? 'Entrega: ' + o.address : '', l,
+    ...o.items.map(i => i.qty + ' × ' + i.name + '  ' + money(i.qty * i.price)), l,
+    'Piezas: ' + pz, 'TOTAL: ' + money(o.total), 'Pago: ' + (o.paymentMethod || '—'), '', '¡Gracias por tu compra!'].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+}
+function drawDone() {
+  step = 'done'; $('dTitle').textContent = '¡Pedido recibido!';
+  $('dBody').innerHTML = `<p class="sub" style="color:var(--mut);margin:8px 0 12px">Envíalo por WhatsApp para que lo preparemos.</p><div class="tk">${esc(ticket(last))}</div>`;
+  $('dFoot').innerHTML = `<button class="btn wa" style="width:100%" id="wa">Enviar pedido por WhatsApp</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px" id="newOrder">Nuevo pedido</button>`;
+}
+function whatsapp() {
+  let n = String(CONFIG.WhatsApp || '').replace(/\D/g, ''); if (n.length === 10) n = '52' + n;
+  if (!n) return toast('Falta configurar el WhatsApp de la tienda', 'err');
+  window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(ticket(last)), '_blank');
+}
+
+/* ---------- temporada ---------- */
+function showPromo() {
+  if (CONFIG.PromoActivo !== 'true' || sessionStorage.getItem('promo')) return;
+  const items = String(CONFIG.PromoKeys || '').split(',').map(k => BY[k.trim()]).filter(Boolean);
+  if (!items.length) return;
+  $('pTitle').textContent = CONFIG.PromoTitulo || '¡Productos de temporada!';
+  $('pSub').textContent = CONFIG.PromoSubtitulo || '';
+  $('pItems').innerHTML = items.map(p => `<div class="pi">${p.img ? `<img src="${esc(p.img)}" alt="">` : ''}
+    <div>${esc(p.name)}<br><span style="color:var(--ok)">${money(pr(p))}</span></div>
+    <button class="btn main" data-a="inc" data-k="${esc(p.key)}" data-close="ovPromo">Agregar</button></div>`).join('');
+  $('ovPromo').classList.add('on'); try { sessionStorage.setItem('promo', '1'); } catch (e) {}
+}
+
+/* ---------- sesión ---------- */
+async function refreshAuth(session) {
+  const u = session && session.user;
+  $('loginBtn').hidden = !!u; $('acct').hidden = !u;
+  if (!u) return;
+  $('avatar').textContent = (u.email || '?')[0].toUpperCase(); $('pmail').textContent = u.email;
+  const { data } = await db.rpc('is_admin');
+  $('adminLink').hidden = data !== true; $('noAdmin').hidden = data === true;
+}
+db.auth.onAuthStateChange((_e, s) => setTimeout(() => refreshAuth(s), 0));
+const back = () => location.origin + location.pathname;
+
+/* ---------- eventos ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-a],[data-c],[data-close],button');
+  if (!t) { $('pop').hidden = true; return; }
+  if (t.dataset.a) { const k = t.dataset.k; setQty(k, (CART[k] || 0) + (t.dataset.a === 'inc' ? 1 : -1)); }
+  if (t.dataset.c !== undefined) { CAT = t.dataset.c; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.c === CAT)); paint(); }
+  if (t.dataset.close) $(t.dataset.close).classList.remove('on');
+  if (t.id === 'toForm') drawForm();
+  if (t.id === 'back') { step = 'cart'; drawCart(); }
+  if (t.id === 'send') submit();
+  if (t.id === 'wa') whatsapp();
+  if (t.id === 'newOrder') { step = 'cart'; drawCart(); closeCart(); }
+});
+$('cartBtn').onclick = $('fopen').onclick = openCart;
+$('dClose').onclick = $('ovCart').onclick = closeCart;
+$('q').oninput = paint;
+$('loginBtn').onclick = () => $('ovLogin').classList.add('on');
+$('avatar').onclick = e => { e.stopPropagation(); $('pop').hidden = !$('pop').hidden; };
+$('logout').onclick = async () => { await db.auth.signOut(); $('pop').hidden = true; toast('Sesión cerrada'); };
+$('gBtn').onclick = async () => {
+  const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back() } });
+  if (error) toast('El acceso con Google aún no está activado. Usa el enlace por correo.', 'err');
+};
+$('mBtn').onclick = async () => {
+  const email = $('lMail').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Escribe un correo válido', 'err');
+  const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: back() } });
+  if (error) return toast(error.message, 'err');
+  $('ovLogin').classList.remove('on'); toast('Te enviamos el enlace. Revisa tu correo.', 'ok');
+};
+$('pBtn').onclick = async () => {
+  const email = $('lMail').value.trim(), password = $('lPass').value;
+  if (!email || !password) return toast('Escribe tu correo y contraseña', 'err');
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) return toast('Correo o contraseña incorrectos', 'err');
+  $('ovLogin').classList.remove('on');
+};
+$('lPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('pBtn').click(); });
+load();
+</script>
+</body>
+</html>
