@@ -119,6 +119,27 @@ td.r,th.r{text-align:right}
         <p style="grid-column:1/-1;color:var(--mut);font-size:13px">La persona entra con ese correo (enlace por correo la primera vez) y luego define su contraseña.</p>
       </div>
     </details>
+    <details class="oc" id="newC" hidden>
+      <summary><b>+ Nuevo cliente</b></summary>
+      <div class="ob" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+        <input class="fld" id="cPhone" type="tel" placeholder="Teléfono (10 dígitos) *">
+        <input class="fld" id="cName" placeholder="Nombre *">
+        <input class="fld" id="cMail" type="email" placeholder="Correo de acceso (precios especiales)">
+        <input class="fld" id="cAddr" placeholder="Dirección">
+        <select class="fld" id="cList"></select>
+        <input class="fld" id="cNotes" placeholder="Notas">
+        <button class="btn main" id="cSave">Guardar cliente</button>
+      </div>
+    </details>
+    <details class="oc" id="newL" hidden>
+      <summary><b>+ Nueva lista de precios</b></summary>
+      <div class="ob" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+        <input class="fld" id="lName" placeholder="Nombre (ej. Mayoreo) *">
+        <input class="fld" id="lDisc" type="number" min="0" max="99" step="0.5" placeholder="Descuento general % (opcional)">
+        <input class="fld" id="lDesc" placeholder="Descripción">
+        <button class="btn main" id="lSave">Crear lista</button>
+      </div>
+    </details>
     <div id="view"></div>
   </main>
 </div>
@@ -132,8 +153,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const money = n => '$' + Number(n || 0).toFixed(2);
 const STATES = ['nuevo','preparando','listo','entregado','cancelado'];
 let TAB = 'ped', PRODS = [], ORDERS = [], PRINT = '', MODS = [], ME = '';
-const TABS = { ped: ['Pedidos', 'pedidos'], pro: ['Producción', 'produccion'], cat: ['Productos', 'productos'], usr: ['Usuarios', 'usuarios'] };
-const MODLIST = [['pedidos', 'Pedidos'], ['produccion', 'Producción'], ['productos', 'Productos'], ['clientes', 'Clientes (próximamente)'], ['configuracion', 'Configuración (próximamente)'], ['usuarios', 'Usuarios']];
+const TABS = { ped: ['Pedidos', 'pedidos'], pro: ['Producción', 'produccion'], cat: ['Productos', 'productos'], cli: ['Clientes', 'clientes'], lis: ['Listas de precios', 'precios'], usr: ['Usuarios', 'usuarios'] };
+const MODLIST = [['pedidos', 'Pedidos'], ['produccion', 'Producción'], ['productos', 'Productos'], ['clientes', 'Clientes'], ['precios', 'Listas de precios'], ['costos', 'Costos (próximamente)'], ['configuracion', 'Configuración (próximamente)'], ['usuarios', 'Usuarios']];
 function buildTabs() {
   const keys = Object.keys(TABS).filter(k => MODS.includes(TABS[k][1]));
   if (!keys.includes(TAB)) TAB = keys[0];
@@ -186,15 +207,17 @@ $('chpw').onclick = async () => {
 
 /* ---------- navegación ---------- */
 function show() {
-  const lista = TAB === 'cat' || TAB === 'usr';
-  $('pv').hidden = TAB !== 'pro'; $('find').hidden = TAB !== 'cat'; $('date').hidden = lista;
+  const lista = ['cat', 'usr', 'cli', 'lis'].includes(TAB);
+  $('pv').hidden = TAB !== 'pro'; $('find').hidden = !['cat', 'cli'].includes(TAB); $('date').hidden = lista;
+  $('find').placeholder = TAB === 'cli' ? 'Buscar cliente o teléfono…' : 'Buscar producto…'; $('find').value = '';
   $('print').hidden = lista; $('newP').hidden = TAB !== 'cat'; $('newU').hidden = TAB !== 'usr';
+  $('newC').hidden = TAB !== 'cli'; $('newL').hidden = TAB !== 'lis';
   $('view').innerHTML = '<p class="empty">Cargando…</p>';
-  ({ ped: loadOrders, pro: loadProd, cat: loadCatalog, usr: loadUsers })[TAB]();
+  ({ ped: loadOrders, pro: loadProd, cat: loadCatalog, usr: loadUsers, cli: loadCustomers, lis: loadLists })[TAB]();
 }
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; TAB = b.dataset.t; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); show(); };
 $('date').onchange = $('pv').onchange = show;
-$('find').oninput = renderCatalog;
+$('find').oninput = () => (TAB === 'cli' ? renderCustomers() : renderCatalog());
 $('print').onclick = () => { if (!PRINT) return; $('paper').innerHTML = PRINT; window.print(); };
 
 /* ---------- pedidos ---------- */
@@ -265,6 +288,134 @@ async function loadProd() {
   $('view').innerHTML = body;
   PRINT = `<h3>${title}</h3><div style="text-align:center">${fdate($('date').value)} · ${pz} piezas</div><hr>${body}`;
 }
+
+/* ---------- clientes ---------- */
+let CUST = [], LISTS = [];
+const last10 = v => String(v || '').replace(/\D/g, '').slice(-10);
+function sumCust() { $('sum').innerHTML = `<b>${CUST.length}</b> clientes · <b>${CUST.filter(x => x.price_list_id).length}</b> con lista especial`; }
+async function loadCustomers() {
+  const [c, l] = await Promise.all([
+    db.from('customers').select('phone,name,email,address,total_orders,total_spent,last_order_date,price_list_id,login_email').order('last_order_date', { ascending: false, nullsFirst: false }).limit(2000),
+    db.from('price_lists').select('id,name,active').order('name')
+  ]);
+  if (c.error) { $('view').innerHTML = '<p class="empty">' + esc(c.error.message) + '</p>'; return; }
+  CUST = c.data; LISTS = l.data || [];
+  $('cList').innerHTML = '<option value="">Precio base</option>' + LISTS.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  PRINT = ''; sumCust(); renderCustomers();
+}
+function renderCustomers() {
+  if (TAB !== 'cli') return;
+  const q = $('find').value.toLowerCase().trim();
+  const list = CUST.filter(x => !q || (x.name || '').toLowerCase().includes(q) || x.phone.includes(q));
+  $('view').innerHTML = list.length ? `<table><thead><tr><th>Cliente</th><th class="r">Pedidos</th><th class="r">Comprado</th><th>Último</th><th>Correo de acceso</th><th>Lista de precios</th></tr></thead><tbody>${list.map(x => `<tr>
+    <td><b>${esc(x.name) || 'Sin nombre'}</b><br><small style="color:var(--mut)">${esc(x.phone)}${x.address ? ' · ' + esc(x.address) : ''}</small></td>
+    <td class="r">${x.total_orders}</td><td class="r">${money(x.total_spent)}</td><td>${x.last_order_date ? fdate(x.last_order_date) : '—'}</td>
+    <td><input class="pt" style="width:200px" data-le="${esc(x.phone)}" type="email" value="${esc(x.login_email)}" placeholder="correo del cliente"></td>
+    <td><select class="fld" data-cl="${esc(x.phone)}"${x.login_email ? '' : ' disabled title="Primero captura el correo de acceso"'}><option value="">Precio base</option>${LISTS.map(l => `<option value="${l.id}"${l.id === x.price_list_id ? ' selected' : ''}>${esc(l.name)}${l.active ? '' : ' (inactiva)'}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`
+    : '<p class="empty">No hay clientes que coincidan.</p>';
+}
+$('view').addEventListener('change', async e => {
+  const s = e.target.closest('[data-cl]'); if (!s) return;
+  const id = s.value ? +s.value : null;
+  const { error } = await db.from('customers').update({ price_list_id: id }).eq('phone', s.dataset.cl);
+  if (error) return toast(error.message, 'err');
+  const c = CUST.find(x => x.phone === s.dataset.cl); if (c) c.price_list_id = id;
+  sumCust(); toast('Lista asignada', 'ok');
+});
+$('view').addEventListener('change', async e => {
+  const i = e.target.closest('[data-le]'); if (!i) return;
+  const v = i.value.trim().toLowerCase();
+  if (v && !/^\S+@\S+\.\S+$/.test(v)) return toast('Correo inválido', 'err');
+  const c = CUST.find(x => x.phone === i.dataset.le); if (!c) return;
+  const patch = v ? { login_email: v } : { login_email: null, price_list_id: null };
+  const { error } = await db.from('customers').update(patch).eq('phone', c.phone);
+  if (error) { toast(error.code === '23505' ? 'Ese correo ya pertenece a otro cliente' : error.message, 'err'); return loadCustomers(); }
+  Object.assign(c, patch); sumCust(); renderCustomers();
+  toast(v ? 'Correo guardado' : 'Correo quitado: el cliente vuelve a precio base', 'ok');
+});
+$('cSave').onclick = async () => {
+  const phone = last10($('cPhone').value), name = $('cName').value.trim();
+  if (phone.length < 10 || !name) return toast('Teléfono de 10 dígitos y nombre son obligatorios', 'err');
+  const mail = $('cMail').value.trim().toLowerCase();
+  if (mail && !/^\S+@\S+\.\S+$/.test(mail)) return toast('Correo inválido', 'err');
+  if ($('cList').value && !mail) return toast('Para asignar una lista captura el correo de acceso del cliente', 'err');
+  const { error } = await db.from('customers').insert({ phone, name, email: mail, login_email: mail || null, address: $('cAddr').value.trim(),
+    notes: $('cNotes').value.trim(), price_list_id: $('cList').value ? +$('cList').value : null });
+  if (error) return toast(error.code === '23505' ? 'Ya existe un cliente con ese teléfono o correo' : error.message, 'err');
+  ['cPhone', 'cName', 'cMail', 'cAddr', 'cNotes'].forEach(i => $(i).value = ''); $('newC').open = false; toast('Cliente guardado', 'ok'); loadCustomers();
+};
+
+/* ---------- listas de precios ---------- */
+let CURL = null, LPRODS = [], LITEMS = {};
+async function loadLists() {
+  const [l, p] = await Promise.all([
+    db.from('price_lists').select('id,name,description,default_discount_pct,active').order('name'),
+    db.from('products').select('key,name,price,discounted_price,available').order('sort_order')
+  ]);
+  if (l.error) { $('view').innerHTML = '<p class="empty">' + esc(l.error.message) + '</p>'; return; }
+  LISTS = l.data; LPRODS = p.data || [];
+  if (!LISTS.some(x => x.id === CURL)) CURL = LISTS.length ? LISTS[0].id : null;
+  loadItems();
+}
+async function loadItems() {
+  LITEMS = {};
+  if (CURL) { const { data } = await db.from('price_list_items').select('product_key,price').eq('list_id', CURL); (data || []).forEach(r => LITEMS[r.product_key] = +r.price); }
+  $('sum').innerHTML = `<b>${LISTS.length}</b> listas · <b>${Object.keys(LITEMS).length}</b> precios propios en la lista actual`; PRINT = ''; renderLists();
+}
+const effPrice = (p, L) => {
+  if (LITEMS[p.key] != null) return LITEMS[p.key];
+  const base = +p.discounted_price || +p.price;
+  return L.default_discount_pct > 0 ? Math.round(base * (1 - L.default_discount_pct / 100) * 100) / 100 : base;
+};
+function renderLists() {
+  if (TAB !== 'lis') return;
+  if (!LISTS.length) { $('view').innerHTML = '<p class="empty">Crea tu primera lista de precios con “+ Nueva lista de precios”.</p>'; return; }
+  const L = LISTS.find(x => x.id === CURL);
+  $('view').innerHTML = `<div class="tools"><select class="fld" id="lsel">${LISTS.map(x => `<option value="${x.id}"${x.id === CURL ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    <label>Descuento general % <input class="pe" id="ld" type="number" min="0" max="99" step="0.5" value="${L.default_discount_pct}"></label>
+    <label><input type="checkbox" id="la"${L.active ? ' checked' : ''}> Activa</label>
+    <button class="btn" id="ldel">Eliminar lista</button></div>
+    <p style="color:var(--mut);margin-bottom:10px">Deja el precio vacío para aplicar el descuento general (o el precio base si no hay descuento).</p>
+    <table><thead><tr><th>Producto</th><th class="r">Base</th><th class="r">Precio en esta lista</th><th class="r">Cliente paga</th></tr></thead><tbody>${LPRODS.map(p => `<tr${p.available ? '' : ' style="opacity:.5"'}>
+    <td>${esc(p.name)}</td><td class="r">${money(+p.discounted_price || +p.price)}</td>
+    <td class="r"><input class="pe" data-lp="${esc(p.key)}" type="number" min="0" step="0.5" value="${LITEMS[p.key] ?? ''}" placeholder="—"></td>
+    <td class="r"><b data-ep="${esc(p.key)}">${money(effPrice(p, L))}</b></td></tr>`).join('')}</tbody></table>`;
+}
+$('view').addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'lsel') { CURL = +t.value; return loadItems(); }
+  if (t.id === 'ld' || t.id === 'la') {
+    const patch = t.id === 'ld' ? { default_discount_pct: Math.min(99, Math.max(0, +t.value || 0)) } : { active: t.checked };
+    const { error } = await db.from('price_lists').update(patch).eq('id', CURL);
+    if (error) return toast(error.message, 'err');
+    Object.assign(LISTS.find(x => x.id === CURL), patch); toast('Guardado', 'ok'); return renderLists();
+  }
+  if (t.dataset.lp !== undefined) {
+    const k = t.dataset.lp, v = t.value.trim();
+    const { error } = v === '' ? await db.from('price_list_items').delete().eq('list_id', CURL).eq('product_key', k)
+      : await db.from('price_list_items').upsert({ list_id: CURL, product_key: k, price: +v });
+    if (error) return toast(error.message, 'err');
+    if (v === '') delete LITEMS[k]; else LITEMS[k] = +v;
+    const p = LPRODS.find(x => x.key === k), cell = [...document.querySelectorAll('[data-ep]')].find(x => x.dataset.ep === k);
+    if (cell && p) cell.textContent = money(effPrice(p, LISTS.find(x => x.id === CURL)));
+    toast('Precio guardado', 'ok');
+  }
+});
+$('view').addEventListener('click', async e => {
+  if (!e.target.closest('#ldel')) return;
+  const L = LISTS.find(x => x.id === CURL);
+  if (!confirm('¿Eliminar la lista “' + L.name + '”? Sus clientes volverán al precio base.')) return;
+  const { error } = await db.from('price_lists').delete().eq('id', CURL);
+  if (error) return toast(error.message, 'err');
+  CURL = null; toast('Lista eliminada', 'ok'); loadLists();
+});
+$('lSave').onclick = async () => {
+  const name = $('lName').value.trim(); if (!name) return toast('Escribe el nombre de la lista', 'err');
+  const { data, error } = await db.from('price_lists').insert({ name, description: $('lDesc').value.trim(),
+    default_discount_pct: Math.min(99, Math.max(0, +$('lDisc').value || 0)) }).select('id').single();
+  if (error) return toast(error.code === '23505' ? 'Ya existe una lista con ese nombre' : error.message, 'err');
+  CURL = data.id; ['lName', 'lDisc', 'lDesc'].forEach(i => $(i).value = ''); $('newL').open = false; toast('Lista creada', 'ok'); loadLists();
+};
 
 /* ---------- usuarios y permisos ---------- */
 async function loadUsers() {

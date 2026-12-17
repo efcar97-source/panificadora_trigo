@@ -115,7 +115,8 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:24px 16px}
       <div class="pop" id="pop" hidden>
         <div class="pmail" id="pmail"></div>
         <a class="pitem" id="adminLink" href="admin/index.html" hidden>Panel de administración</a>
-        <div class="pnote" id="noAdmin" hidden>Tu cuenta aún no tiene acceso al panel.</div>
+        <div class="pnote" id="listNote" hidden></div>
+        <button class="pitem" id="chpw">Crear o cambiar contraseña</button>
         <button class="pitem" id="logout">Cerrar sesión</button>
       </div>
     </div>
@@ -157,13 +158,23 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:24px 16px}
 <!-- Ingreso -->
 <div class="ov" id="ovLogin"><div class="box">
   <button class="x" data-close="ovLogin" aria-label="Cerrar">&times;</button>
-  <h2>Ingresar</h2><p class="sub">Accede a la plataforma de Panificadora Trigo.</p>
-  <input class="fld" id="lMail" type="email" placeholder="Correo" autocomplete="username">
-  <input class="fld" id="lPass" type="password" placeholder="Contraseña" autocomplete="current-password">
-  <button class="btn main" id="pBtn" style="width:100%;margin-top:6px">Entrar</button>
-  <div class="or">¿Primera vez o olvidaste tu contraseña?</div>
-  <button class="btn ghost" id="mBtn" style="width:100%">Enviarme un enlace al correo</button>
-  <button class="btn ghost" id="gBtn" style="width:100%;margin-top:6px">Continuar con Google</button>
+  <h2>Ingresar</h2>
+  <div id="lStep1"><p class="sub">¿Cómo quieres ingresar?</p>
+    <button class="btn ghost" id="asCli" style="width:100%;flex-direction:column;gap:2px;padding:14px">Soy cliente<small style="font-weight:400;color:var(--mut)">Solo tu correo, sin contraseña</small></button>
+    <button class="btn ghost" id="asStaff" style="width:100%;flex-direction:column;gap:2px;padding:14px;margin-top:8px">Soy del equipo de Trigo<small style="font-weight:400;color:var(--mut)">Con correo y contraseña</small></button></div>
+  <div id="lCli" hidden><p class="sub">Escribe tu correo y te enviamos un enlace. Solo lo necesitas una vez por dispositivo: después tu sesión se mantiene. Si ya creaste una contraseña, escríbela y entras directo.</p>
+    <input class="fld" id="cMail2" type="email" placeholder="Tu correo" autocomplete="username">
+    <input class="fld" id="cPass2" type="password" placeholder="Contraseña (solo si ya creaste una)" autocomplete="current-password">
+    <button class="btn main" id="cGo" style="width:100%;margin-top:6px">Continuar</button>
+    <button class="btn ghost" data-lback style="width:100%;margin-top:6px">Volver</button></div>
+  <div id="lStaff" hidden><p class="sub">Acceso del equipo.</p>
+    <input class="fld" id="lMail" type="email" placeholder="Correo" autocomplete="username">
+    <input class="fld" id="lPass" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <button class="btn main" id="pBtn" style="width:100%;margin-top:6px">Entrar</button>
+    <div class="or">¿Primera vez o olvidaste tu contraseña?</div>
+    <button class="btn ghost" id="mBtn" style="width:100%">Enviarme un enlace al correo</button>
+    <button class="btn ghost" id="gBtn" style="width:100%;margin-top:6px">Continuar con Google</button>
+    <button class="btn ghost" data-lback style="width:100%;margin-top:6px">Volver</button></div>
 </div></div>
 
 <!-- Temporada -->
@@ -181,8 +192,9 @@ const db = supabase.createClient('https://twhxwwiwmestwqhnpmvd.supabase.co','eyJ
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => 'MX$' + Number(n).toFixed(2);
-const pr = p => p.disc || p.price;
+const pr = p => (SPECIAL[p.key] ?? (p.disc || p.price));
 const HERO = 'https://i.postimg.cc/HsbjG0HQ/portada-trigo.png';
+let SPECIAL = {}, LISTNAME = '', PROFILE = null, shownList = '';
 let PRODUCTS = [], BY = {}, CART = {}, CONFIG = {}, CAT = '', last = null, busy = false, step = 'cart';
 
 /* ---------- utilidades ---------- */
@@ -231,7 +243,7 @@ function paint() {
     const img = p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" onerror="this.remove()">` : '';
     return `<article class="card"><div class="ph">${img}${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}</div>
       <div class="cb"><h3>${esc(p.name)}</h3>${p.size ? `<span class="sz">${esc(p.size)}</span>` : ''}
-      <div class="pr">${p.disc ? `<s>${money(p.price)}</s>` : ''}${money(pr(p))}</div>
+      <div class="pr">${pr(p) < p.price ? `<s>${money(p.price)}</s>` : ''}${money(pr(p))}</div>
       ${n ? `<div class="qty"><button data-a="dec" data-k="${esc(p.key)}" aria-label="Quitar uno">−</button><span>${n}</span><button data-a="inc" data-k="${esc(p.key)}" aria-label="Agregar uno">+</button></div>`
           : `<button class="btn main add" data-a="inc" data-k="${esc(p.key)}">Agregar</button>`}</div></article>`;
   }).join('') : '<p class="empty">No encontramos productos con esa búsqueda.</p>';
@@ -269,7 +281,7 @@ function drawCart() {
 
 function drawForm() {
   step = 'form'; $('dTitle').textContent = 'Tus datos';
-  const c = store.get('trigo_cust') || {};
+  const c = Object.assign({}, store.get('trigo_cust') || {}, Object.fromEntries(Object.entries(PROFILE || {}).filter(([, v]) => v)));
   $('dBody').innerHTML = `<p class="sub" style="color:var(--mut);margin:8px 0">${pieces()} piezas · ${money(total())}</p>
     <input class="fld" id="fName" placeholder="Nombre completo *" autocomplete="name" value="${esc(c.name)}">
     <input class="fld" id="fPhone" type="tel" placeholder="Teléfono / WhatsApp (10 dígitos) *" autocomplete="tel" value="${esc(c.phone)}">
@@ -333,10 +345,16 @@ function showPromo() {
 async function refreshAuth(session) {
   const u = session && session.user;
   $('loginBtn').hidden = !!u; $('acct').hidden = !u;
-  if (!u) return;
+  if (!u) { SPECIAL = {}; LISTNAME = ''; PROFILE = null; shownList = ''; $('listNote').hidden = true; if (PRODUCTS.length) paint(); return; }
   $('avatar').textContent = (u.email || '?')[0].toUpperCase(); $('pmail').textContent = u.email;
-  const { data } = await db.rpc('is_admin');
-  $('adminLink').hidden = data !== true; $('noAdmin').hidden = data === true;
+  const [a, m] = await Promise.all([db.rpc('is_admin'), db.rpc('my_prices')]);
+  $('adminLink').hidden = a.data !== true;
+  const r = m.data || {}; SPECIAL = r.prices || {}; LISTNAME = r.list || ''; PROFILE = r.profile || null;
+  $('listNote').hidden = !LISTNAME; $('listNote').textContent = 'Precios de tu lista: ' + LISTNAME;
+  if (PRODUCTS.length) {
+    paint();
+    if (LISTNAME && LISTNAME !== shownList) { shownList = LISTNAME; toast('Precios de ' + LISTNAME + ' aplicados', 'ok'); }
+  }
 }
 db.auth.onAuthStateChange((_e, s) => setTimeout(() => refreshAuth(s), 0));
 const back = () => location.origin + location.pathname;
@@ -357,9 +375,31 @@ document.addEventListener('click', e => {
 $('cartBtn').onclick = $('fopen').onclick = openCart;
 $('dClose').onclick = $('ovCart').onclick = closeCart;
 $('q').oninput = paint;
-$('loginBtn').onclick = () => $('ovLogin').classList.add('on');
+const lStep = n => { $('lStep1').hidden = n !== 1; $('lCli').hidden = n !== 2; $('lStaff').hidden = n !== 3; };
+$('loginBtn').onclick = () => { lStep(1); $('ovLogin').classList.add('on'); };
+$('asCli').onclick = () => lStep(2); $('asStaff').onclick = () => lStep(3);
+document.querySelectorAll('[data-lback]').forEach(b => b.onclick = () => lStep(1));
+$('cGo').onclick = async () => {
+  const email = $('cMail2').value.trim(), password = $('cPass2').value;
+  if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Escribe un correo válido', 'err');
+  if (password) {
+    const r = await db.auth.signInWithPassword({ email, password });
+    if (r.error) return toast('Correo o contraseña incorrectos', 'err');
+    return $('ovLogin').classList.remove('on');
+  }
+  const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: back() } });
+  if (error) return toast(error.message, 'err');
+  $('ovLogin').classList.remove('on'); toast('Te enviamos el enlace. Revisa tu correo.', 'ok');
+};
 $('avatar').onclick = e => { e.stopPropagation(); $('pop').hidden = !$('pop').hidden; };
 $('logout').onclick = async () => { await db.auth.signOut(); $('pop').hidden = true; toast('Sesión cerrada'); };
+$('chpw').onclick = async () => {
+  const p = prompt('Escribe tu nueva contraseña (mínimo 8 caracteres):');
+  if (p === null) return;
+  if (p.length < 8) return toast('Mínimo 8 caracteres', 'err');
+  const { error } = await db.auth.updateUser({ password: p });
+  toast(error ? error.message : 'Contraseña guardada', error ? 'err' : 'ok'); $('pop').hidden = true;
+};
 $('gBtn').onclick = async () => {
   const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back() } });
   if (error) toast('El acceso con Google aún no está activado. Usa el enlace por correo.', 'err');
