@@ -52,11 +52,51 @@ td.r,th.r{text-align:right}
 .toast.ok{background:var(--ok)}.toast.err{background:#b3261e}
 #paper{display:none}
 @media print{
+  body{background:#fff}
   body>*:not(#paper){display:none!important}
   #paper{display:block;width:76mm;margin:0;font:12px/1.35 ui-monospace,Menlo,monospace;color:#000}
   #paper table{border:0;font-size:12px}#paper th,#paper td{padding:2px 0;border:0;background:none;color:#000}
   #paper h3{font-size:14px;text-align:center;margin-bottom:4px}
   #paper hr{border:0;border-top:1px dashed #000;margin:6px 0}
+  /* Ticket del pedido (plantilla de 80 mm) */
+  @page factura{margin:0}
+  #paper:has(.factura){width:80mm}
+  #paper .factura{page:factura;width:80mm;padding:10px;font:15px/normal Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #paper .factura+.factura{break-before:page}
+  #paper .logo{display:block;max-width:130px;height:auto;margin:0 auto 10px}
+  #paper .company-info{text-align:center;font-size:13px;line-height:1.3;margin-bottom:15px}
+  #paper .client-info{background:#f5f5f5;padding:10px;border-radius:5px;margin-bottom:15px;font-size:14px}
+  #paper .client-info strong{display:inline-block;min-width:90px}
+  #paper .factura table{width:100%;border-collapse:collapse;margin:15px 0;font-size:13px;overflow:visible;border-radius:0}
+  #paper .factura thead th{background:#333;color:#fff;padding:6px 4px;font-size:13px;font-weight:bold;text-transform:none;letter-spacing:0;border-bottom:2px solid #000;text-align:right}
+  #paper .factura tbody td{padding:5px 4px;border-bottom:1px solid #eee;vertical-align:middle;text-align:right}
+  #paper .factura tr{break-inside:avoid}
+  #paper .factura .desc-col{width:45%;text-align:left}
+  #paper .factura .qty-col{width:12%}
+  #paper .factura .price-col{width:20%}
+  #paper .factura .total-col{width:23%}
+  #paper .factura tbody .desc-col{font-size:12px;line-height:1.2}
+  #paper .factura tbody .total-col{font-weight:bold}
+  #paper .continua{text-align:center;font-size:13px;font-style:italic;color:#555;margin-top:12px;padding-top:10px;border-top:1px dashed #999}
+  #paper .total-piezas{text-align:center;font-size:14px;color:#444;margin-top:8px}
+  #paper .total-section{text-align:center;font-size:18px;font-weight:bold;margin-top:6px;padding-top:10px;border-top:3px double #000}
+  #paper .thank-you{text-align:center;margin:20px 0;font-size:16px;font-style:italic;color:#333}
+  #paper .qr-section{text-align:center;margin:20px 0}
+  #paper .qr-section img{width:120px;height:120px}
+  #paper .disclaimer{text-align:center;font-size:11px;line-height:1.3;color:#666;margin-top:15px;padding-top:10px;border-top:1px dashed #999}
+  /* Ticket 1 de producción (plantilla de 80 mm) */
+  #paper:has(.prod){width:80mm}
+  #paper .prod{page:factura;width:80mm;padding:5px;font:13px/normal monospace}
+  #paper .prod .center{text-align:center}
+  #paper .prod h3{font-size:1.17em;margin:1em 0}
+  #paper .prod p{margin:1em 0}
+  #paper .prod .small{font-size:12px}
+  #paper .prod .line{border-top:1px dashed #000;margin:6px 0}
+  #paper .prod .row{display:flex;justify-content:space-between}
+  #paper .prod .item{border-bottom:.5px dashed #000;padding:2px 0;font-size:20px;break-inside:avoid}
+  #paper .prod .nombre{width:70%}
+  #paper .prod .cantidad{width:30%;text-align:right;font-weight:bold}
+  #paper .prod .total{font-size:20px;font-weight:bold}
 }
 </style>
 </head>
@@ -238,11 +278,40 @@ async function loadOrders() {
     <button class="btn" data-tk="${o.order_no}">Imprimir ticket</button></div></div></details>`).join('')
     : '<p class="empty">No hay pedidos en esta fecha.</p>';
 }
+const FILAS_POR_HOJA = 60;
+const pesos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 function orderTicket(o) {
-  const pz = o.order_items.reduce((s, i) => s + i.qty, 0);
-  return `<h3>PANIFICADORA TRIGO</h3><div>Pedido #${o.order_no} · ${fdate($('date').value)}</div><div>${esc(o.customer_name)}</div><hr>
-  <table>${o.order_items.map(i => `<tr><td>${i.qty} x ${esc(i.product_name)}</td><td style="text-align:right">${money(i.qty * i.unit_price)}</td></tr>`).join('')}</table><hr>
-  <div>Piezas: ${pz}</div><h3>TOTAL ${money(o.total)}</h3><div style="text-align:center">¡Gracias por tu compra!</div>`;
+  const items = [...o.order_items].sort((a, b) => a.line_no - b.line_no);
+  const pz = items.reduce((s, i) => s + i.qty, 0);
+  const hojas = [];
+  for (let i = 0; i === 0 || i < items.length; i += FILAS_POR_HOJA) hojas.push(items.slice(i, i + FILAS_POR_HOJA));
+  return hojas.map((filas, n) => `<div class="factura">
+    <img class="logo" src="https://i.postimg.cc/fRnBkGW7/trigo-blanco-y-negro.jpg" alt="Logo">
+    <div class="company-info">Reforma 22, Centro, 74400 Izúcar de Matamoros, Pue.</div>
+    <div class="client-info">
+      <div><strong>Cliente:</strong> ${esc(o.customer_name)}</div>
+      <div><strong>Recibo #:</strong> ${esc(o.order_no)}</div>
+      <div><strong>Fecha Pedido:</strong> ${fdate($('date').value)}</div>
+      <div><strong>Fecha Entrega:</strong> —</div>
+    </div>
+    <table>
+      <thead><tr><th class="desc-col">DESCRIPCIÓN</th><th class="qty-col">CANT</th><th class="price-col">P.UNIT</th><th class="total-col">IMPORTE</th></tr></thead>
+      <tbody>${filas.map(i => `<tr><td class="desc-col">${esc(i.product_name)}</td><td class="qty-col">${i.qty}</td><td class="price-col">${money(i.unit_price)}</td><td class="total-col">${money(i.qty * i.unit_price)}</td></tr>`).join('') || '<tr><td colspan="4">Sin productos</td></tr>'}</tbody>
+    </table>
+    ${n < hojas.length - 1 ? '<div class="continua">... continúa en siguiente hoja ...</div>' : `
+    <div class="total-piezas">Total piezas: ${pz}</div>
+    <div class="total-section">TOTAL: ${pesos.format(o.total)}</div>
+    <div class="thank-you">¡Gracias por su compra!</div>
+    <div class="qr-section"><img src="https://i.postimg.cc/wMz4Zntn/trigo-blanco-y-negro2.jpg" alt="QR Code"></div>
+    <div class="disclaimer">Este no es un comprobante fiscal.<br>En caso de requerir factura solicitar en mostrador<br>o con su agente de ventas.</div>`}
+  </div>`).join('');
+}
+// Espera a que carguen el logo y el QR antes de abrir la impresión (máx. 4 s)
+async function printTicket(o) {
+  $('paper').innerHTML = orderTicket(o);
+  const imgs = [...$('paper').querySelectorAll('img')].map(i => i.decode().catch(() => {}));
+  await Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 4000))]);
+  window.print();
 }
 $('view').addEventListener('change', async e => {
   const s = e.target.closest('select[data-o]'); if (!s) return;
@@ -251,7 +320,7 @@ $('view').addEventListener('change', async e => {
 });
 $('view').addEventListener('click', e => {
   const b = e.target.closest('[data-tk]'); if (!b) return;
-  const o = ORDERS.find(x => x.order_no == b.dataset.tk); if (o) { $('paper').innerHTML = orderTicket(o); window.print(); }
+  const o = ORDERS.find(x => x.order_no == b.dataset.tk); if (o) printTicket(o);
 });
 
 /* ---------- producción (Tickets 1, 2 y 3) ---------- */
@@ -286,7 +355,20 @@ async function loadProd() {
       g[n].map(r => `<tr><td>${esc(r.product_key)}</td><td>${esc(r.product_name)}</td><td class="r"><b>${r.qty}</b></td></tr>`).join('')).join('')}</tbody></table>`;
   }
   $('view').innerHTML = body;
-  PRINT = `<h3>${title}</h3><div style="text-align:center">${fdate($('date').value)} · ${pz} piezas</div><hr>${body}`;
+  PRINT = v === '1' ? productionTicket(sumP(rows), pz)
+    : `<h3>${title}</h3><div style="text-align:center">${fdate($('date').value)} · ${pz} piezas</div><hr>${body}`;
+}
+
+function productionTicket(items, totalPiezas) {
+  return `<div class="prod">
+    <div class="center"><h3>PANIFICADORA TRIGO</h3><p>TICKET</p><p class="small">${fdate($('date').value)}</p></div>
+    <div class="line"></div>
+    ${items.map(i => `<div class="row item"><span class="nombre">${esc(i.n)}</span><span class="cantidad">${i.q}</span></div>`).join('')}
+    <div class="line"></div>
+    <div class="row total"><span>TOTAL PIEZAS</span><span>${totalPiezas}</span></div>
+    <div class="line"></div>
+    <div class="center"><p>Gracias por su compra</p></div>
+  </div>`;
 }
 
 /* ---------- clientes ---------- */
