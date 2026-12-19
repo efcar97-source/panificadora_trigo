@@ -65,6 +65,10 @@ main{max-width:1100px;margin:auto;padding:16px}
 .qty{margin-top:8px;display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:999px;padding:3px}
 .qty button{width:34px;height:34px;border-radius:50%;background:#fff;font-size:18px;font-weight:700;color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .qty span{font-weight:700}
+.qi{width:56px;text-align:center;font-weight:700;font-size:15px;border:0;background:transparent;padding:0;outline:none;-moz-appearance:textfield}
+.qi:focus{background:#fff;border-radius:8px;box-shadow:0 0 0 2px rgba(138,75,31,.3)}
+.qi::-webkit-inner-spin-button,.qi::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.ln .qty .qi{width:40px}
 .sk{height:230px;border-radius:16px;background:linear-gradient(90deg,#efe5d6,#f7efe3,#efe5d6);background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
 .empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:40px 0}
@@ -244,7 +248,7 @@ function paint() {
     return `<article class="card"><div class="ph">${img}${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}</div>
       <div class="cb"><h3>${esc(p.name)}</h3>${p.size ? `<span class="sz">${esc(p.size)}</span>` : ''}
       <div class="pr">${pr(p) < p.price ? `<s>${money(p.price)}</s>` : ''}${money(pr(p))}</div>
-      ${n ? `<div class="qty"><button data-a="dec" data-k="${esc(p.key)}" aria-label="Quitar uno">−</button><span>${n}</span><button data-a="inc" data-k="${esc(p.key)}" aria-label="Agregar uno">+</button></div>`
+      ${n ? `<div class="qty"><button data-a="dec" data-k="${esc(p.key)}" aria-label="Quitar uno">−</button><input class="qi" type="number" inputmode="numeric" min="0" max="5000" value="${n}" data-q="${esc(p.key)}" aria-label="Cantidad"><button data-a="inc" data-k="${esc(p.key)}" aria-label="Agregar uno">+</button></div>`
           : `<button class="btn main add" data-a="inc" data-k="${esc(p.key)}">Agregar</button>`}</div></article>`;
   }).join('') : '<p class="empty">No encontramos productos con esa búsqueda.</p>';
   badges();
@@ -258,7 +262,7 @@ function badges() {
   if ($('drawer').classList.contains('on') && step === 'cart') drawCart();
 }
 function setQty(k, n) {
-  n = Math.max(0, Math.min(500, n | 0));
+  n = Math.max(0, Math.min(5000, n | 0));
   if (n) CART[k] = n; else delete CART[k];
   store.set('trigo_cart', CART); paint();
 }
@@ -272,7 +276,7 @@ function drawCart() {
   const keys = Object.keys(CART);
   $('dBody').innerHTML = keys.length ? keys.map(k => { const p = BY[k];
     return `<div class="ln"><div class="n">${esc(p.name)}<small>${money(pr(p))} c/u</small></div>
-      <div class="qty"><button data-a="dec" data-k="${esc(k)}">−</button><span>${CART[k]}</span><button data-a="inc" data-k="${esc(k)}">+</button></div>
+      <div class="qty"><button data-a="dec" data-k="${esc(k)}">−</button><input class="qi" type="number" inputmode="numeric" min="0" max="5000" value="${CART[k]}" data-q="${esc(k)}" aria-label="Cantidad"><button data-a="inc" data-k="${esc(k)}">+</button></div>
       <strong>${money(pr(p) * CART[k])}</strong></div>`; }).join('')
     : '<p class="empty" style="padding:50px 0">Aún no agregas productos.</p>';
   $('dFoot').innerHTML = `<div class="tot"><span>Total</span><span>${money(total())}</span></div>
@@ -372,6 +376,9 @@ document.addEventListener('click', e => {
   if (t.id === 'wa') whatsapp();
   if (t.id === 'newOrder') { step = 'cart'; drawCart(); closeCart(); }
 });
+document.addEventListener('change', e => { const i = e.target.closest('[data-q]'); if (i) setQty(i.dataset.q, parseInt(i.value, 10) || 0); });
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('.qi')) e.target.select(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.qi')) e.target.blur(); });
 $('cartBtn').onclick = $('fopen').onclick = openCart;
 $('dClose').onclick = $('ovCart').onclick = closeCart;
 $('q').oninput = paint;
