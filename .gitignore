@@ -1,0 +1,7 @@
+node_modules/
+.firebase/
+*.log
+.env
+.env.*
+.DS_Store
+# Nunca subas llaves secretas (service_role, contraseñas de base de datos)
